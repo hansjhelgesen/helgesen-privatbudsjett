@@ -51,7 +51,7 @@ footer {
   margin-top: 24px;
   font-size: 12px;
 }
-select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}input[type=checkbox]{width:auto;margin-right:8px}.metric,.item{background:#123e30;padding:14px;border-radius:12px;margin:10px 0}.amount{font-size:24px;font-weight:bold}.item button{width:auto;margin-right:8px}button:disabled{opacity:.5}@media(min-width:800px){main{max-width:760px}}</style>
+select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}input[type=checkbox]{width:auto;margin-right:8px}.metric,.item{background:#123e30;padding:14px;border-radius:12px;margin:10px 0}.amount{font-size:24px;font-weight:bold}.item button{width:auto;margin-right:8px}button:disabled{opacity:.5}@media(min-width:800px){main{max-width:760px}}.password-wrap{position:relative}.password-wrap input{padding-right:54px}.password-wrap button{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:44px;height:44px;margin:0;padding:0;background:transparent;display:grid;place-items:center}</style>
 </head>
 <body>
 <main>
@@ -60,7 +60,7 @@ select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}in
   <h2>Logg inn</h2>
   <form id="loginForm">
     <input id="email" type="email" placeholder="E-post" autocomplete="username" required>
-    <input id="password" type="password" placeholder="Passord" autocomplete="current-password" required>
+    <div class="password-wrap"><input id="password" type="password" placeholder="Passord" autocomplete="current-password" required><button type="button" id="togglePassword" aria-label="Vis passord" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eyeSlash" d="M3 3l18 18" hidden/></svg></button></div>
     <button id="loginButton" disabled>Logg inn</button>
   </form>
 </section>
@@ -70,8 +70,11 @@ select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}in
   <button id="logout">Logg ut</button>
 </section>
 <p id="status" role="status">Kobler til Firebase ...</p>
-<footer>Versjon 1.1 – Privatbudsjett</footer>
+<footer>Versjon 1.2 – Privatbudsjett</footer>
 </main>
+<script>
+(function(){const p=document.getElementById("password"),b=document.getElementById("togglePassword");function show(v){p.type=v?"text":"password";b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",v?"Skjul passord":"Vis passord");document.getElementById("eyeSlash").toggleAttribute("hidden",!v)}b.addEventListener("click",()=>show(p.type==="password"));document.getElementById("loginForm").addEventListener("submit",()=>show(false),true);})();
+</script>
 <script type="module">
 const status = document.getElementById("status");
 const el = id => document.getElementById(id);
