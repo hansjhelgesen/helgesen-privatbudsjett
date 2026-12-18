@@ -1,0 +1,152 @@
+ 
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123e30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Helgesen Privatbudsjett</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #123e30;
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+}
+main {
+  max-width: 480px;
+  margin: auto;
+  padding: 24px;
+}
+h1 { font-size: 28px; text-align: center; }
+p { line-height: 1.5; }
+.card {
+  background: #205440;
+  border-radius: 18px;
+  padding: 22px;
+  margin-top: 24px;
+}
+input, button {
+  width: 100%;
+  padding: 16px;
+  margin: 8px 0;
+  border: 0;
+  border-radius: 10px;
+  font-size: 16px;
+}
+input { background: white; color: #123e30; }
+button {
+  background: #e1ebdf;
+  color: #123e30;
+  font-weight: bold;
+  cursor: pointer;
+}
+[hidden] { display: none !important; }
+#status { overflow-wrap: anywhere; }
+footer {
+  text-align: center;
+  opacity: .7;
+  margin-top: 24px;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Helgesen Privatbudsjett</h1>
+<section class="card" id="login">
+  <h2>Logg inn</h2>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="E-post" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Passord" autocomplete="current-password" required>
+    <button id="loginButton" disabled>Logg inn</button>
+  </form>
+</section>
+<section class="card" id="home" hidden>
+  <h2>Velkommen</h2>
+  <p>Helgesen Privatbudsjett</p>
+  <button id="test">Test database</button>
+  <button id="logout">Logg ut</button>
+</section>
+<p id="status" role="status">Kobler til Firebase ...</p>
+<footer>Versjon 0.1 – Oppsett og sikkerhetstest</footer>
+</main>
+<script type="module">
+const status = document.getElementById("status");
+const el = id => document.getElementById(id);
+try {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js");
+  const { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js");
+  const { getFirestore, doc, setDoc, getDocFromServer, deleteDoc } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js");
+
+  const app = initializeApp({
+    apiKey: "AIzaSyB3_d7VVkQCVbS11uSWIWroY85k1niO6sE",
+    authDomain: "helgesen-privatbudsjett.firebaseapp.com",
+    projectId: "helgesen-privatbudsjett",
+    storageBucket: "helgesen-privatbudsjett.firebasestorage.app",
+    messagingSenderId: "564213839595",
+    appId: "1:564213839595:web:0954ca39198fa79255b0ae"
+  });
+
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const owner = "wEFhethOXoSoSTkrsMSo9PDQwI9";
+
+  onAuthStateChanged(auth, async user => {
+    const allowed = user && user.uid === owner;
+    el("login").hidden = !!allowed;
+    el("home").hidden = !allowed;
+    el("loginButton").disabled = false;
+    el("password").value = "";
+    if (user && !allowed) {
+      await signOut(auth);
+      status.textContent = "Ingen tilgang.";
+      return;
+    }
+    status.textContent = allowed ? "Du er logget inn." : "Logg inn med din personlige bruker.";
+  });
+
+  el("loginForm").onsubmit = async e => {
+    e.preventDefault();
+    el("loginButton").disabled = true;
+    try {
+      await signInWithEmailAndPassword(auth, el("email").value.trim(), el("password").value);
+    } catch (err) {
+      status.textContent = "Innlogging mislyktes: " + err.code;
+    } finally {
+      el("password").value = "";
+      el("loginButton").disabled = false;
+    }
+  };
+
+  el("logout").onclick = async () => {
+    await signOut(auth);
+  };
+
+  el("test").onclick = async () => {
+    if (auth.currentUser?.uid !== owner) return;
+    el("test").disabled = true;
+    status.textContent = "Tester databasen ...";
+    try {
+      const ref = doc(db, "system", "connectionTest");
+      await setDoc(ref, { test: true });
+      const result = await getDocFromServer(ref);
+      if (!result.exists() || result.data().test !== true) {
+        throw new Error("Kunne ikke lese testdata");
+      }
+      await deleteDoc(ref);
+      status.textContent = "Database OK. Lagring, lesing og sletting fungerer.";
+    } catch (err) {
+      status.textContent = "Databasefeil: " + (err.code || err.message);
+    } finally {
+      el("test").disabled = false;
+    }
+  };
+} catch (err) {
+  status.textContent = "Kunne ikke koble til Firebase: " + err.message;
+}
+</script>
+</body>
+</html>
