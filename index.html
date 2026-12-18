@@ -51,7 +51,7 @@ footer {
   margin-top: 24px;
   font-size: 12px;
 }
-</style>
+select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}input[type=checkbox]{width:auto;margin-right:8px}.metric,.item{background:#123e30;padding:14px;border-radius:12px;margin:10px 0}.amount{font-size:24px;font-weight:bold}.item button{width:auto;margin-right:8px}button:disabled{opacity:.5}@media(min-width:800px){main{max-width:760px}}</style>
 </head>
 <body>
 <main>
@@ -65,13 +65,12 @@ footer {
   </form>
 </section>
 <section class="card" id="home" hidden>
-  <h2>Velkommen</h2>
-  <p>Helgesen Privatbudsjett</p>
+  <div id="budget" hidden><h2>Økonomisk oversikt</h2><label>Budsjettperiode (20.–19.)</label><input id="period" type="month"><p id="dates"></p><div id="totals"></div><button id="add">+ Ny budsjettpost</button><form id="entry" hidden><h3>Budsjettpost</h3><input id="name" placeholder="Beskrivelse" required maxlength="150"><select id="kind"><option>Inntekt</option><option>Fast utgift</option><option>Variabel utgift</option><option>Avsetning</option></select><input id="category" placeholder="Kategori"><label>Forfallsdato</label><input id="due" type="date" required><label>Budsjettert beløp</label><input id="planned" type="number" min="0" step="0.01" required><label>Faktisk beløp (valgfritt)</label><input id="actual" type="number" min="0" step="0.01"><label><input id="paid" type="checkbox"> Betalt / mottatt</label><button id="save">Lagre</button><button type="button" id="cancel">Avbryt</button></form><h3>Budsjettposter</h3><div id="items"></div><button id="year">Årsoversikt</button><div id="annual" hidden></div><button id="backup">Sikkerhetskopi (JSON)</button><button id="export">Eksporter CSV</button></div>
   <button id="test">Test database</button>
   <button id="logout">Logg ut</button>
 </section>
 <p id="status" role="status">Kobler til Firebase ...</p>
-<footer>Versjon 0.1 – Oppsett og sikkerhetstest</footer>
+<footer>Versjon 1.0 – Privatbudsjett</footer>
 </main>
 <script type="module">
 const status = document.getElementById("status");
@@ -79,7 +78,7 @@ const el = id => document.getElementById(id);
 try {
   const { initializeApp } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js");
   const { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js");
-  const { getFirestore, doc, setDoc, getDocFromServer, deleteDoc } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js");
+  const { getFirestore, doc, setDoc, getDocFromServer, deleteDoc, collection, onSnapshot } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js");
 
   const app = initializeApp({
     apiKey: "AIzaSyB3_d7VVkQCVbS11uSWIWroY85k1niO6sE",
@@ -94,8 +93,28 @@ try {
   const db = getFirestore(app);
   const owner = "wEFhethOXoSoSTkrsMSo9PDQwI92";
 
+
+let rows=[],unsub=null,editing=null,ready=false;
+const money=n=>new Intl.NumberFormat("nb-NO",{style:"currency",currency:"NOK"}).format(n);
+const date=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+const periodOf=d=>{const x=new Date(d+"T12:00:00");if(x.getDate()<20)x.setMonth(x.getMonth()-1);return date(x).slice(0,7)};
+el("period").value=periodOf(date(new Date()));
+const node=(tag,t,cls)=>{const n=document.createElement(tag);n.textContent=t;if(cls)n.className=cls;return n};
+const sum=(a,fn)=>a.reduce((n,r)=>n+fn(r),0);
+const signed=(r,v)=>r.kind==="Inntekt"?v:-v;
+const actual=r=>r.actual==null?(r.paid?r.planned:0):r.actual;
+function render(){if(!ready)return;const p=el("period").value;if(!p)return;const [y,m]=p.split("-").map(Number);el("dates").textContent="20."+m+"."+y+" – "+new Date(y,m,19).toLocaleDateString("nb-NO");const a=rows.filter(r=>periodOf(r.due)===p),prior=rows.filter(r=>periodOf(r.due)<p);const inc=sum(a,r=>r.kind==="Inntekt"?r.planned:0),out=sum(a,r=>r.kind!=="Inntekt"?r.planned:0),carry=sum(prior,r=>signed(r,actual(r)));el("totals").replaceChildren();for(const [label,v] of [["Inntekter",inc],["Utgifter og avsetninger",out],["Overført faktisk resultat",carry],["Budsjettert disponibelt",carry+inc-out],["Faktisk resultat inkl. overføring",carry+sum(a,r=>signed(r,actual(r)))]]){const n=node("div","","metric");n.append(node("div",label),node("div",money(v),"amount"));el("totals").append(n)}el("items").replaceChildren();if(!a.length)el("items").append(node("p","Ingen poster i perioden."));for(const r of a.sort((a,b)=>a.due.localeCompare(b.due))){const n=node("div","","item");n.append(node("strong",r.name),node("p",r.kind+" · "+r.category+" · "+r.due),node("div","Budsjett: "+money(r.planned)),node("div","Faktisk: "+money(actual(r))+" · "+(r.paid?"Betalt / mottatt":"Ikke betalt")));const b=node("button","Rediger");b.onclick=()=>openEntry(r);const d=node("button","Slett");d.onclick=async()=>{if(!ready||auth.currentUser?.uid!==owner||!confirm("Slette "+r.name+"?"))return;try{await deleteDoc(doc(db,"budgetEntries",r.id))}catch(e){status.textContent="Sletting mislyktes: "+e.code}};n.append(b,d);el("items").append(n)}el("annual").replaceChildren(node("h3","Årsoversikt "+y));for(let i=1;i<=12;i++){const key=y+"-"+String(i).padStart(2,"0"),b=rows.filter(r=>periodOf(r.due)===key);el("annual").append(node("p",new Date(y,i-1,20).toLocaleDateString("nb-NO",{month:"long"})+": Budsjett "+money(sum(b,r=>signed(r,r.planned)))+" / faktisk "+money(sum(b,r=>signed(r,actual(r))))))}const yr=rows.filter(r=>periodOf(r.due).startsWith(String(y)));el("annual").append(node("strong","Årsresultat: "+money(sum(yr,r=>signed(r,r.planned)))+" / faktisk "+money(sum(yr,r=>signed(r,actual(r)))))}
+function openEntry(r){editing=r?.id||null;el("entry").hidden=false;el("name").value=r?.name||"";el("kind").value=r?.kind||"Fast utgift";el("category").value=r?.category||"";el("due").value=r?.due||el("period").value+"-20";el("planned").value=r?.planned??"";el("actual").value=r?.actual??"";el("paid").checked=!!r?.paid;el("name").focus()}
+el("add").onclick=()=>openEntry(null);el("cancel").onclick=()=>{el("entry").hidden=true;editing=null};el("period").onchange=()=>{el("entry").hidden=true;render()};el("year").onclick=()=>{el("annual").hidden=!el("annual").hidden};
+el("entry").onsubmit=async e=>{e.preventDefault();if(!ready||auth.currentUser?.uid!==owner)return;const r={name:el("name").value.trim(),kind:el("kind").value,category:el("category").value.trim(),due:el("due").value,planned:Number(el("planned").value),actual:el("actual").value===""?null:Number(el("actual").value),paid:el("paid").checked};if(!r.name||!Number.isFinite(r.planned)||(r.actual!==null&&!Number.isFinite(r.actual)))return;el("save").disabled=true;try{await setDoc(editing?doc(db,"budgetEntries",editing):doc(collection(db,"budgetEntries")),r);el("entry").hidden=true;editing=null;el("period").value=periodOf(r.due);render();status.textContent="Budsjettpost lagret."}catch(e){status.textContent="Lagring mislyktes: "+e.code}finally{el("save").disabled=false}};
+function download(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+el("backup").onclick=()=>{if(ready)download("helgesen-budsjett.json",JSON.stringify({version:1,entries:rows},null,2),"application/json")};
+el("export").onclick=()=>{if(!ready)return;const cell=v=>{let s=String(v??"");if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};download("helgesen-budsjett.csv","\uFEFF"+[["Dato","Beskrivelse","Type","Kategori","Budsjett","Faktisk","Betalt"],...rows.map(r=>[r.due,r.name,r.kind,r.category,r.planned,actual(r),r.paid?"Ja":"Nei"])].map(a=>a.map(cell).join(";")).join("\r\n"),"text/csv;charset=utf-8")};
+function connectBudget(allowed){if(unsub)unsub();unsub=null;rows=[];ready=false;el("budget").hidden=true;el("entry").hidden=true;el("items").replaceChildren();el("totals").replaceChildren();el("annual").replaceChildren();if(!allowed)return;unsub=onSnapshot(collection(db,"budgetEntries"),{includeMetadataChanges:true},snap=>{if(auth.currentUser?.uid!==owner||snap.metadata.fromCache)return;rows=snap.docs.map(d=>({...d.data(),id:d.id}));ready=true;el("budget").hidden=false;render()},e=>{ready=false;el("budget").hidden=true;status.textContent="Budsjett kunne ikke åpnes: "+e.code})}
+
   onAuthStateChanged(auth, async user => {
     const allowed = user && user.uid === owner;
+    connectBudget(allowed);
     el("login").hidden = !!allowed;
     el("home").hidden = !allowed;
     el("loginButton").disabled = false;
