@@ -61,7 +61,7 @@ select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}in
   <form id="loginForm">
     <input id="email" type="email" placeholder="E-post" autocomplete="username" required>
     <div class="password-wrap"><input id="password" type="password" placeholder="Passord" autocomplete="current-password" required><button type="button" id="togglePassword" aria-label="Vis passord" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eyeSlash" d="M3 3l18 18" hidden/></svg></button></div>
-    <button id="loginButton" disabled>Logg inn</button>
+    <button id="loginButton" disabled>Logg inn</button><p id="loginMessage" role="status" aria-live="polite" style="margin:8px 0 0;overflow-wrap:anywhere" hidden></p>
   </form>
 </section>
 <section class="card" id="home" hidden>
@@ -70,7 +70,7 @@ select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}in
   <button id="logout">Logg ut</button>
 </section>
 <p id="status" role="status">Kobler til Firebase ...</p>
-<footer>Versjon 1.2 – Privatbudsjett</footer>
+<footer>Versjon 1.3 – Privatbudsjett</footer>
 </main>
 <script>
 (function(){const p=document.getElementById("password"),b=document.getElementById("togglePassword");function show(v){p.type=v?"text":"password";b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",v?"Skjul passord":"Vis passord");document.getElementById("eyeSlash").toggleAttribute("hidden",!v)}b.addEventListener("click",()=>show(p.type==="password"));document.getElementById("loginForm").addEventListener("submit",()=>show(false),true);})();
@@ -121,7 +121,7 @@ function connectBudget(allowed){if(unsub)unsub();unsub=null;rows=[];ready=false;
     el("login").hidden = !!allowed;
     el("home").hidden = !allowed;
     el("loginButton").disabled = false;
-    el("password").value = "";
+    if (user) el("password").value = "";
     if (user && !allowed) {
       await signOut(auth);
       status.textContent = "Ingen tilgang.";
@@ -133,12 +133,25 @@ function connectBudget(allowed){if(unsub)unsub();unsub=null;rows=[];ready=false;
   el("loginForm").onsubmit = async e => {
     e.preventDefault();
     el("loginButton").disabled = true;
+    const msg = el("loginMessage");
+    msg.hidden = false;
+    msg.style.color = "inherit";
+    msg.textContent = "Logger inn ...";
     try {
-      await signInWithEmailAndPassword(auth, el("email").value.trim(), el("password").value);
+      const result = await signInWithEmailAndPassword(auth, el("email").value.trim(), el("password").value);
+      if (result.user.uid !== owner) {
+        msg.style.color = "#ffb4ab";
+        msg.textContent = "Brukeren har ikke tilgang til dette budsjettet.";
+      } else {
+        el("password").value = "";
+        msg.hidden = true;
+      }
     } catch (err) {
-      status.textContent = "Innlogging mislyktes: " + err.code;
+      msg.style.color = "#ffb4ab";
+      const messages = {"auth/invalid-credential":"Feil e-post eller passord.","auth/wrong-password":"Feil passord.","auth/user-not-found":"Brukeren finnes ikke.","auth/network-request-failed":"Nettverksfeil. Kontroller internettforbindelsen.","auth/too-many-requests":"For mange forsøk. Vent litt før du prøver igjen."};
+      msg.textContent = (messages[err.code] || "Innlogging mislyktes.") + " (" + (err.code || "ukjent feil") + ")";
+      status.textContent = msg.textContent;
     } finally {
-      el("password").value = "";
       el("loginButton").disabled = false;
     }
   };
