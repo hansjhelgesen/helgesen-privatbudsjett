@@ -92,7 +92,7 @@ try {
 
   const auth = getAuth(app);
   const db = getFirestore(app);
-  const owner = "wEFhethOXoSoSTkrsMSo9PDQwI9";
+  const owner = "wEFhethOXoSoSTkrsMSo9PDQwI92";
 
   onAuthStateChanged(auth, async user => {
     const allowed = user && user.uid === owner;
