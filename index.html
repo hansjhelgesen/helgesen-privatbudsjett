@@ -70,13 +70,13 @@ select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}in
   
 </section>
 <p id="status" role="status">Kobler til Firebase ...</p>
-<footer>Versjon 2.1 – Privatbudsjett</footer>
+<footer>Versjon 2.2 – Privatbudsjett</footer>
 </main>
 <script>
 (function(){const p=document.getElementById("password"),b=document.getElementById("togglePassword");function show(v){p.type=v?"text":"password";b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",v?"Skjul passord":"Vis passord");document.getElementById("eyeSlash").toggleAttribute("hidden",!v)}b.addEventListener("click",()=>show(p.type==="password"));document.getElementById("loginForm").addEventListener("submit",()=>show(false),true);})();
 </script>
 <script>
-(function(){const current="2.1";let busy=false;async function check(manual){if(busy)return;busy=true;const b=document.getElementById("refreshApp");try{const u=new URL("index.html",location.href);u.searchParams.set("check",Date.now());const response=await fetch(u,{cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);const html=await response.text();const match=html.match(/Versjon ([0-9.]+) – Privatbudsjett/);if(!match)throw Error("Versjon mangler");if(match[1]!==current){if(document.getElementById("entry").hidden&&document.getElementById("password").value===""){u.search="";u.searchParams.set("v",match[1]);u.searchParams.set("refresh",Date.now());location.replace(u.href)}else b.textContent="Ny versjon tilgjengelig – lagre først"}else if(manual)b.textContent="Du har nyeste versjon"}catch(e){if(manual)b.textContent="Kunne ikke sjekke – prøv igjen"}finally{busy=false}}document.getElementById("refreshApp").onclick=()=>check(true);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(false)});window.addEventListener("pageshow",()=>check(false));})();
+(function(){const current="2.2";let busy=false;async function check(manual){if(busy)return;busy=true;const b=document.getElementById("refreshApp");try{const u=new URL("index.html",location.href);u.searchParams.set("check",Date.now());const response=await fetch(u,{cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);const html=await response.text();const match=html.match(/Versjon ([0-9.]+) – Privatbudsjett/);if(!match)throw Error("Versjon mangler");if(match[1]!==current){if(document.getElementById("entry").hidden&&document.getElementById("password").value===""){u.search="";u.searchParams.set("v",match[1]);u.searchParams.set("refresh",Date.now());location.replace(u.href)}else b.textContent="Ny versjon tilgjengelig – lagre først"}else if(manual)b.textContent="Du har nyeste versjon"}catch(e){if(manual)b.textContent="Kunne ikke sjekke – prøv igjen"}finally{busy=false}}document.getElementById("refreshApp").onclick=()=>check(true);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(false)});window.addEventListener("pageshow",()=>check(false));})();
 </script>
 <script type="module">
 const status = document.getElementById("status");
@@ -104,7 +104,7 @@ let rows=[],unsub=null,editing=null,ready=false,view="home";
 const money=n=>new Intl.NumberFormat("nb-NO",{style:"currency",currency:"NOK"}).format(n);
 const date=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 const periodOf=d=>{const x=new Date(d+"T12:00:00");if(x.getDate()<20)x.setMonth(x.getMonth()-1);return date(x).slice(0,7)};
-el("period").value=periodOf(date(new Date()));
+el("period").value=date(new Date()).slice(0,7);
 const node=(tag,t,cls)=>{const n=document.createElement(tag);n.textContent=t;if(cls)n.className=cls;return n};
 const sum=(a,fn)=>a.reduce((n,r)=>n+fn(r),0);
 const signed=(r,v)=>r.kind==="Inntekt"?v:-v;
