@@ -70,10 +70,13 @@ select{width:100%;padding:14px;border-radius:10px;font-size:16px;margin:8px 0}in
   <button id="logout">Logg ut</button>
 </section>
 <p id="status" role="status">Kobler til Firebase ...</p>
-<footer>Versjon 1.6 – Privatbudsjett</footer>
+<button id="refreshApp" type="button" style="font-size:13px;padding:9px;background:transparent;color:inherit;text-decoration:underline">Se etter oppdatering</button><footer>Versjon 1.7 – Privatbudsjett</footer>
 </main>
 <script>
 (function(){const p=document.getElementById("password"),b=document.getElementById("togglePassword");function show(v){p.type=v?"text":"password";b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",v?"Skjul passord":"Vis passord");document.getElementById("eyeSlash").toggleAttribute("hidden",!v)}b.addEventListener("click",()=>show(p.type==="password"));document.getElementById("loginForm").addEventListener("submit",()=>show(false),true);})();
+</script>
+<script>
+(function(){const current="1.7";let busy=false;async function check(manual){if(busy)return;busy=true;const b=document.getElementById("refreshApp");try{const u=new URL("index.html",location.href);u.searchParams.set("check",Date.now());const response=await fetch(u,{cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);const html=await response.text();const match=html.match(/Versjon ([0-9.]+) – Privatbudsjett/);if(!match)throw Error("Versjon mangler");if(match[1]!==current){if(document.getElementById("entry").hidden&&document.getElementById("password").value===""){u.search="";u.searchParams.set("v",match[1]);u.searchParams.set("refresh",Date.now());location.replace(u.href)}else b.textContent="Ny versjon tilgjengelig – lagre først"}else if(manual)b.textContent="Du har nyeste versjon"}catch(e){if(manual)b.textContent="Kunne ikke sjekke – prøv igjen"}finally{busy=false}}document.getElementById("refreshApp").onclick=()=>check(true);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(false)});window.addEventListener("pageshow",()=>check(false));})();
 </script>
 <script type="module">
 const status = document.getElementById("status");
